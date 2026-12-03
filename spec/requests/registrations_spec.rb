@@ -105,10 +105,16 @@ RSpec.describe "Account" do
       expect(response).to have_http_status(:unauthorized)
     end
 
-    it "changes the email when given the current password" do
-      post "/change-login", params: {login: "new@example.com", password:}, as: :json
+    it "emails a confirmation link to the new address and leaves the email unchanged" do
+      expect do
+        post "/change-login", params: {login: "new@example.com", password:}, as: :json
+      end.to change { ActionMailer::Base.deliveries.count }.by(1)
+
       expect(response).to have_http_status(:success)
-      expect(pilot.reload.email).to eq("new@example.com")
+      expect(pilot.reload.email).not_to eq("new@example.com")
+      mail = ActionMailer::Base.deliveries.last
+      expect(mail.to).to eq(["new@example.com"])
+      expect(mail.text_part.body.decoded).to include("/verify-login-change?key=")
     end
 
     it "rejects a wrong password as an invalid field" do
@@ -130,6 +136,49 @@ RSpec.describe "Account" do
     it "rejects a malformed email" do
       post "/change-login", params: {login: "not-an-email", password:}, as: :json
       expect(response).to have_http_status(:unprocessable_content)
+    end
+  end
+
+  describe "POST /verify-login-change" do
+    let(:password) { "correct horse" }
+    let(:pilot) { create :pilot, password: }
+    let(:key) { ActionMailer::Base.deliveries.last.text_part.body.decoded.match(/key=([^\s"<]+)/)[1] }
+
+    before(:each) do
+      sign_in pilot
+      post "/change-login", params: {login: "new@example.com", password:}, as: :json
+      @_auth_headers = nil
+    end
+
+    it "changes the email and tells the old address" do
+      old_email = pilot.email
+
+      post "/verify-login-change", params: {key:}, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(pilot.reload.email).to eq("new@example.com")
+      notice = ActionMailer::Base.deliveries.last
+      expect(notice.to).to eq([old_email])
+      expect(notice.text_part.body.decoded).to include("new@example.com")
+    end
+
+    it "rejects an invalid key" do
+      expect do
+        post "/verify-login-change", params: {key: "bogus"}, as: :json
+      end.not_to(change { pilot.reload.email })
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "refuses an address another pilot signed up with in any case after the request" do
+      key
+      create :pilot, email: "NEW@example.com"
+
+      expect do
+        post "/verify-login-change", params: {key:}, as: :json
+      end.not_to(change { pilot.reload.email })
+
+      expect(response).to have_http_status(:unauthorized)
     end
   end
 

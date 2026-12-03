@@ -33,6 +33,18 @@ en:
       button: Verify your account
       ignore: If you didn’t sign up, ignore this email.
       text_intro: "Confirm your email address and choose a password for your FlyWeight account by visiting:"
+    verify_login_change:
+      subject: Confirm your new FlyWeight email
+      heading: Confirm your new FlyWeight email
+      intro: "Click the button below to use this address for your FlyWeight account:"
+      button: Confirm your new email
+      ignore: If you didn’t request this change, ignore this email.
+      text_intro: "Confirm your new FlyWeight email by visiting:"
+    login_changed:
+      subject: Your FlyWeight email was changed
+      heading: Your FlyWeight email was changed
+      body: Your FlyWeight account now uses %{email} instead of this address.
+      not_you: If you didn’t make this change, someone else may have access to your account.
     reset_password:
       subject: Reset your FlyWeight password
       heading: Reset your FlyWeight password

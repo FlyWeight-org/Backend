@@ -33,6 +33,18 @@ de-DE:
       button: Konto bestätigen
       ignore: Wenn du dich nicht registriert hast, ignoriere diese E-Mail.
       text_intro: "Bestätige deine E-Mail-Adresse und wähle ein Passwort für dein FlyWeight-Konto, indem du diese Adresse besuchst:"
+    verify_login_change:
+      subject: Bestätige deine neue FlyWeight-E-Mail-Adresse
+      heading: Bestätige deine neue FlyWeight-E-Mail-Adresse
+      intro: "Klicke auf den Button unten, um diese Adresse für dein FlyWeight-Konto zu verwenden:"
+      button: Neue E-Mail-Adresse bestätigen
+      ignore: Wenn du diese Änderung nicht angefordert hast, ignoriere diese E-Mail.
+      text_intro: "Bestätige deine neue FlyWeight-E-Mail-Adresse unter:"
+    login_changed:
+      subject: Deine FlyWeight-E-Mail-Adresse wurde geändert
+      heading: Deine FlyWeight-E-Mail-Adresse wurde geändert
+      body: Dein FlyWeight-Konto verwendet jetzt %{email} statt dieser Adresse.
+      not_you: Wenn du diese Änderung nicht vorgenommen hast, hat möglicherweise jemand anderes Zugriff auf dein Konto.
     reset_password:
       subject: Setze dein FlyWeight-Passwort zurück
       heading: Setze dein FlyWeight-Passwort zurück

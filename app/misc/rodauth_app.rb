@@ -15,7 +15,7 @@ class RodauthApp < Rodauth::Rails::App
 
     enable :login, :logout, :create_account, :close_account,
            :verify_account,
-           :reset_password, :change_password, :change_login,
+           :reset_password, :change_password, :change_login, :verify_login_change,
            :jwt, :jwt_refresh,
            :webauthn, :webauthn_login, :webauthn_autofill
 
@@ -44,6 +44,7 @@ class RodauthApp < Rodauth::Rails::App
     close_account_route nil
     change_password_route nil
     change_login_route "change-login"
+    verify_login_change_route "verify-login-change"
     # WebAuthn routes (built-in):
     #   POST /webauthn-setup   — register a passkey (authenticated)
     #   POST /webauthn-login   — passwordless login with passkey
@@ -123,14 +124,29 @@ class RodauthApp < Rodauth::Rails::App
     end
 
     # Pilot emails are unique regardless of case, which the database index
-    # alone doesn't enforce.
+    # alone doesn't enforce. The check runs both when a change is requested and
+    # when its link is confirmed, since another pilot may sign up in between.
+    login_taken_by_another_account = ->(login) do
+      account_table_ds.exclude(account_id_column => account_id).
+          where(Sequel.function(:lower, login_column) => login.downcase).
+          any?
+    end
+
     change_login do |login|
-      others = account_table_ds.exclude(account_id_column => account_id)
-      if others.where(Sequel.function(:lower, login_column) => login.downcase).empty?
-        super(login)
-      else
+      if instance_exec(login, &login_taken_by_another_account)
         set_login_requirement_error_message(:already_an_account_with_this_login, already_an_account_with_this_login_message)
         false
+      else
+        super(login)
+      end
+    end
+
+    verify_login_change do
+      if instance_exec(verify_login_change_new_login, &login_taken_by_another_account)
+        remove_verify_login_change_key
+        false
+      else
+        super()
       end
     end
 
@@ -156,6 +172,24 @@ class RodauthApp < Rodauth::Rails::App
       token = "#{account_id}#{token_separator}#{token_key}"
       link = "#{frontend}/verify-account?key=#{token}"
       RodauthMailer.verify_account(account[:email], link, account[:locale]).deliver_now
+    end
+
+    # A changed email takes effect only once the link sent to the new address is
+    # confirmed, so an account can't be pointed at an address its owner doesn't
+    # control.
+    send_verify_login_change_email do |login|
+      frontend = Rails.application.config.urls.frontend
+      token_key = convert_email_token_key(verify_login_change_key_value)
+      token = "#{account_id}#{token_separator}#{token_key}"
+      link = "#{frontend}/verify-login-change?key=#{token}"
+      RodauthMailer.verify_login_change(login, link, account[:locale]).deliver_now
+    end
+
+    # The previous address is told once the change takes effect, so an owner
+    # whose session was used to move the account elsewhere finds out.
+    before_verify_login_change { @previous_login = verify_login_change_old_login }
+    after_verify_login_change do
+      RodauthMailer.login_changed(@previous_login, account[:email], account[:locale]).deliver_now
     end
 
     # ── WebAuthn ──────────────────────────────────────────────────────────

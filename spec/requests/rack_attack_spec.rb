@@ -31,6 +31,14 @@ RSpec.describe "Rack::Attack throttling" do
     expect(response).to have_http_status(:too_many_requests)
   end
 
+  it "throttles POST /verify-login-change after 10 requests per hour from the same IP" do
+    11.times do
+      post "/verify-login-change", params: {key: "bogus"}, headers: {"REMOTE_ADDR" => "1.2.3.4"}, as: :json
+    end
+
+    expect(response).to have_http_status(:too_many_requests)
+  end
+
   it "keys OAuth token and MCP requests by credential, falling back to IP" do
     expect(attack_request("/oauth/token", params: {client_id: "form-client"}).oauth_client_id).to eq("form-client")
     basic = "Basic #{Base64.strict_encode64("basic-client:secret")}"

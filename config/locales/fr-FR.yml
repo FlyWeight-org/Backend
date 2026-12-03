@@ -33,6 +33,18 @@ fr-FR:
       button: Vérifier votre compte
       ignore: Si vous n’êtes pas à l’origine de cette inscription, ignorez cet e-mail.
       text_intro: "Confirmez votre adresse e-mail et choisissez un mot de passe pour votre compte FlyWeight en vous rendant sur :"
+    verify_login_change:
+      subject: Confirmez votre nouvelle adresse e-mail FlyWeight
+      heading: Confirmez votre nouvelle adresse e-mail FlyWeight
+      intro: "Cliquez sur le bouton ci-dessous pour utiliser cette adresse avec votre compte FlyWeight :"
+      button: Confirmer la nouvelle adresse
+      ignore: Si vous n’êtes pas à l’origine de ce changement, ignorez cet e-mail.
+      text_intro: "Confirmez votre nouvelle adresse e-mail FlyWeight en visitant :"
+    login_changed:
+      subject: Votre adresse e-mail FlyWeight a été modifiée
+      heading: Votre adresse e-mail FlyWeight a été modifiée
+      body: Votre compte FlyWeight utilise désormais %{email} à la place de cette adresse.
+      not_you: Si vous n’êtes pas à l’origine de ce changement, quelqu’un d’autre a peut-être accès à votre compte.
     reset_password:
       subject: Réinitialisez votre mot de passe FlyWeight
       heading: Réinitialisez votre mot de passe FlyWeight
