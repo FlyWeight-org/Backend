@@ -40,6 +40,18 @@ RSpec.describe "/password-resets" do
       expect { pilot.reload }.to change(pilot, :password_hash)
     end
 
+    it "revokes the pilot's refresh tokens even when reset from a logged-in session" do
+      password = "oldpass1!"
+      pilot.update!(password:)
+      post "/login", params: {login: pilot.email, password:}, as: :json
+      refresh_token = response.parsed_body["refresh_token"]
+      headers       = {"Authorization" => "Bearer #{response.parsed_body["access_token"]}"}
+
+      post "/reset-password", params: {key: @token, password: "newpass1!"}, headers:, as: :json
+      post "/jwt-refresh", params: {refresh_token:}, headers:, as: :json
+      expect(response).to have_http_status(:bad_request)
+    end
+
     it "rejects an invalid token" do
       post "/reset-password",
            params: {key: "invalid_token", password: "newpass1!"},

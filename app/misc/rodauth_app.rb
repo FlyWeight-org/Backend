@@ -269,6 +269,12 @@ class RodauthApp < Rodauth::Rails::App
       end
     end
 
+    # A reset requested while a session is logged in leaves that session's
+    # refresh tokens in place, so drop every token the account holds.
+    after_reset_password do
+      jwt_refresh_token_account_ds(account_id).delete
+    end
+
     # Prevent email enumeration on password reset requests.
     # Always return 204 regardless of whether the email exists.
     before_reset_password_request_route do
