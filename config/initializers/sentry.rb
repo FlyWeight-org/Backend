@@ -5,6 +5,7 @@ Sentry.init do |config|
   config.dsn                = ENV.fetch("SENTRY_DSN", nil)
 
   config.send_default_pii = true
+  config.data_collection.http_bodies = []
 
   config.enabled_patches = %i[logger]
 
