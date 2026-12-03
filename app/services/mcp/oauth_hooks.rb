@@ -11,8 +11,9 @@ module Mcp
 
     REGISTRATION_FIELDS = %w[client_name redirect_uris token_endpoint_auth_method grant_types response_types scope].freeze
     # Seconds after a rotation during which replaying the consumed refresh token fails without revoking the grant.
-    REFRESH_REUSE_GRACE = 30
-    private_constant :REGISTRATION_FIELDS, :REFRESH_REUSE_GRACE
+    REFRESH_REUSE_GRACE = 5
+    MAX_REGISTRATION_BYTES = 8.kilobytes
+    private_constant :REGISTRATION_FIELDS, :MAX_REGISTRATION_BYTES, :REFRESH_REUSE_GRACE
 
     private
 
@@ -21,7 +22,9 @@ module Mcp
       unless callbacks.kind_of?(Array) && callbacks.any? && callbacks.all? { |callback| safe_callback?(callback) }
         register_throw_json_response_error("invalid_redirect_uri", "A valid HTTPS or loopback callback is required")
       end
-      super(params.slice(*REGISTRATION_FIELDS), *)
+      registration = params.slice(*REGISTRATION_FIELDS)
+      register_throw_json_response_error("invalid_client_metadata", "Client metadata is too large") if registration.to_json.bytesize > MAX_REGISTRATION_BYTES
+      super(registration, *)
     end
 
     def safe_callback?(value)

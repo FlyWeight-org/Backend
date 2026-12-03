@@ -97,7 +97,7 @@ Authorization requires S256 PKCE, exact registered callback matching, and a
 Callbacks require HTTPS, except for HTTP loopback addresses.
 Access tokens expire after 15 minutes. Refresh tokens rotate and expire after
 30 days without refresh. Reusing a consumed refresh token revokes its grant, except that replaying the
-most recently consumed token within 30 seconds of its rotation (such as a
+most recently consumed token within 5 seconds of its rotation (such as a
 concurrent refresh) is rejected without revoking. Grants are tied to an open pilot account and checked on
 every MCP request. The transport is stateless and uses JSON responses, so it does
 not require sticky sessions or a separate deployment.

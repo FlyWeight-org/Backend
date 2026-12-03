@@ -137,6 +137,17 @@ RSpec.describe "MCP authorization" do
     expect(OauthGrant.count).to eq(0)
   end
 
+  it "rejects oversized client metadata" do
+    expect do
+      post "/oauth/register", params: {
+          client_name: "Big", redirect_uris: Array.new(1000) { "https://assistant.example/callback" },
+        token_endpoint_auth_method: "none"
+      }, as: :json
+    end.not_to change(OauthApplication, :count)
+    expect(response).to have_http_status(:bad_request)
+    expect(response.parsed_body["error"]).to eq("invalid_client_metadata")
+  end
+
   it "revokes through the form endpoint without a browser session and tolerates unknown tokens" do
     tokens = authorize_mcp(pilot)
     other_client = register_mcp_client
