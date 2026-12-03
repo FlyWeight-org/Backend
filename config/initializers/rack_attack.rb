@@ -14,6 +14,10 @@ Rack::Attack.throttle("login/ip", limit: 10, period: 5.minutes) do |req|
   req.ip if req.path == "/login" && req.post?
 end
 
+Rack::Attack.throttle("change-login/ip", limit: 10, period: 5.minutes) do |req|
+  req.ip if req.path == "/change-login" && req.post?
+end
+
 Rack::Attack.throttle("password-resets/ip", limit: 3, period: 1.hour) do |req|
   req.ip if req.path == "/password-resets" && req.post?
 end

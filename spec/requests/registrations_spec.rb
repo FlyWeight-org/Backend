@@ -64,25 +64,72 @@ RSpec.describe "Account" do
       before(:each) { sign_in pilot }
 
       it "updates a pilot" do
-        new_email = "updated@example.com"
         put "/account",
-            params: {pilot: {name: "Updated Name", email: new_email}},
+            params: {pilot: {name: "Updated Name", weight_unit: "kg"}},
             as:     :json
         expect(response).to have_http_status(:success)
         body = response.parsed_body
         expect(body["name"]).to eq("Updated Name")
-        expect(body["email"]).to eq(new_email)
-        expect(pilot.reload.email).to eq(new_email)
+        expect(pilot.reload.weight_unit).to eq("kg")
+      end
+
+      it "ignores an email change" do
+        expect do
+          put "/account",
+              params: {pilot: {name: "Updated Name", email: "updated@example.com"}},
+              as:     :json
+        end.not_to(change { pilot.reload.email })
+        expect(response).to have_http_status(:success)
       end
 
       it "handles validation errors" do
         put "/account",
-            params: {pilot: {email: " "}},
+            params: {pilot: {name: " "}},
             as:     :json
         expect(response).to have_http_status(:unprocessable_content)
         body = response.parsed_body
-        expect(body["errors"]["email"]).to be_present
+        expect(body["errors"]["name"]).to be_present
       end
+    end
+  end
+
+  describe "POST /change-login" do
+    let(:password) { "correct horse" }
+    let(:pilot) { create :pilot, password: }
+
+    before(:each) { sign_in pilot }
+
+    it "requires an authenticated user" do
+      @_auth_headers = nil
+      post "/change-login", params: {login: "new@example.com", password:}, as: :json
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "changes the email when given the current password" do
+      post "/change-login", params: {login: "new@example.com", password:}, as: :json
+      expect(response).to have_http_status(:success)
+      expect(pilot.reload.email).to eq("new@example.com")
+    end
+
+    it "rejects a wrong password as an invalid field" do
+      expect do
+        post "/change-login", params: {login: "new@example.com", password: "wrong"}, as: :json
+      end.not_to(change { pilot.reload.email })
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body["field-error"].first).to eq("password")
+    end
+
+    it "rejects another pilot's email in any case" do
+      other = create :pilot
+      expect do
+        post "/change-login", params: {login: other.email.upcase, password:}, as: :json
+      end.not_to(change { pilot.reload.email })
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it "rejects a malformed email" do
+      post "/change-login", params: {login: "not-an-email", password:}, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
     end
   end
 

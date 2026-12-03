@@ -40,7 +40,7 @@ class RodauthApp < Rodauth::Rails::App
     # jwt_refresh_route uses default "jwt-refresh"
     close_account_route nil
     change_password_route nil
-    change_login_route nil
+    change_login_route "change-login"
     # WebAuthn routes (built-in):
     #   POST /webauthn-setup   — register a passkey (authenticated)
     #   POST /webauthn-login   — passwordless login with passkey
@@ -111,6 +111,25 @@ class RodauthApp < Rodauth::Rails::App
     password_maximum_length 128
     require_password_confirmation? false
     require_login_confirmation? false
+    change_login_requires_password? true
+
+    # The SPA treats a 401 as a lapsed session, so a wrong current password on
+    # the logged-in change-login route is reported as an invalid field.
+    invalid_password_error_status do
+      (current_route == :change_login) ? invalid_field_error_status : super()
+    end
+
+    # Pilot emails are unique regardless of case, which the database index
+    # alone doesn't enforce.
+    change_login do |login|
+      others = account_table_ds.exclude(account_id_column => account_id)
+      if others.where(Sequel.function(:lower, login_column) => login.downcase).empty?
+        super(login)
+      else
+        set_login_requirement_error_message(:already_an_account_with_this_login, already_an_account_with_this_login_message)
+        false
+      end
+    end
 
     # ── JSON API mode ─────────────────────────────────────────────────────
 

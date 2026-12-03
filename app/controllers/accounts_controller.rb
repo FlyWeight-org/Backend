@@ -28,7 +28,7 @@ class AccountsController < ApplicationController
   private
 
   def account_params
-    params.expect(pilot: %i[name email weight_unit locale])
+    params.expect(pilot: %i[name weight_unit locale])
   end
 
   def account_json(pilot)

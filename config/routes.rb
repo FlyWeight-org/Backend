@@ -13,6 +13,7 @@ Rails.application.routes.draw do
   # POST /password-resets — request password reset email
   # POST /reset-password — reset password with token
   # POST /jwt-refresh    — refresh access token
+  # POST /change-login   — change email (requires the current password)
 
   # ── Account management ──────────────────────────────────────────────
 
