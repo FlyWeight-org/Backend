@@ -9,7 +9,8 @@ class LoadsController < ApplicationController
 
   # Creates a passenger or cargo load from the given parameters. If the given
   # name matches an existing Load for the {Flight} by the derived slug, the
-  # existing load will be overwritten.
+  # existing load will be overwritten. Omitted weights are set to 0 rather than
+  # kept, so the response never reveals another passenger's stored weights.
   #
   # Routes
   # ------
@@ -32,7 +33,7 @@ class LoadsController < ApplicationController
 
   def create
     @load = @flight.loads.with_name(load_params[:name])
-    @load.update load_params
+    @load.update load_params.with_defaults(weight: 0, bags_weight: 0)
     respond_with @flight, @load, location: flight_url(@flight)
   end
 

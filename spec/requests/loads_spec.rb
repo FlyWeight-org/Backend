@@ -33,6 +33,15 @@ RSpec.describe "/flights/:flight_id/loads" do
       expect(flight.loads.count).to eq(1)
     end
 
+    it "does not reveal an existing load's weights when only the name is given" do
+      create :load, flight: flight, name: "Existing load", weight: 180, bags_weight: 30
+
+      post collection_path, params: {load: {name: "existing load"}}
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).not_to match(/180|30/)
+      expect(flight.loads.first.weight).to eq(180)
+    end
+
     it "overwrites an existing load of the same name" do
       create :load, name: "Existing load", weight: 100
 

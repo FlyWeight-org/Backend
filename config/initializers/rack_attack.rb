@@ -26,6 +26,10 @@ Rack::Attack.throttle("oauth-registration/ip", limit: 60, period: 1.hour) do |re
   req.ip if req.path == "/oauth/register" && req.post?
 end
 
+Rack::Attack.throttle("passenger-loads/ip", limit: 30, period: 5.minutes) do |req|
+  req.ip if req.post? && req.path.match?(%r{\A/flights/[^/]+/loads(?:\.json)?\z})
+end
+
 # Identifies OAuth and MCP callers by credential, so one noisy shared address
 # doesn't throttle every assistant host behind it.
 class Rack::Attack::Request
