@@ -82,7 +82,7 @@ module Flyweight
     }
 
     config.host_authorization = {
-        exclude: ->(request) { request.path.start_with?("/up") || request.path == "/metrics" }
+        exclude: ->(request) { request.path.start_with?("/up") }
     }
   end
 end

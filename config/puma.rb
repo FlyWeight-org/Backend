@@ -42,6 +42,12 @@ activate_control_app unless ENV["RAILS_ENV"]&.match?(/test|cypress/)
 # Yabeda metrics collection (skip in test/cypress)
 plugin :yabeda unless ENV["RAILS_ENV"]&.match?(/test|cypress/)
 
+# Serves Prometheus metrics on a separate port that the public proxy doesn't route to.
+unless ENV["RAILS_ENV"]&.match?(/test|cypress/)
+  ENV["PROMETHEUS_EXPORTER_PORT"] ||= "9394"
+  after_booted { Yabeda::Prometheus::Exporter.start_metrics_server! }
+end
+
 # Run the Solid Queue supervisor inside of Puma for single-server deployments.
 plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"]
 

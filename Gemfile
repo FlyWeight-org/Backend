@@ -40,6 +40,7 @@ gem "sentry-ruby"
 gem "vernier"
 
 # METRICS (production only - excluded from test/CI)
+gem "webrick", group: %i[development production]
 gem "yabeda", group: %i[development production]
 gem "yabeda-prometheus", group: %i[development production]
 gem "yabeda-puma-plugin", group: %i[development production]
