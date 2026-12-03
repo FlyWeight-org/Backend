@@ -8,7 +8,7 @@ RSpec.describe "/verify-account" do
 
   def signup
     post "/signup",
-         params: {login: email, password:, name: "Verify Me"},
+         params: {login: email, name: "Verify Me"},
          as:     :json
   end
 
@@ -50,9 +50,10 @@ RSpec.describe "/verify-account" do
   end
 
   describe "POST /login (unverified)" do
-    it "rejects the login with the Rodauth unverified-account error" do
+    it "rejects the login even when the row already holds a password hash" do
       signup
       pilot = Pilot.find_by!(email: email)
+      pilot.update!(password:)
       expect(pilot.status_id).to eq(1)
 
       post "/login",
@@ -70,30 +71,45 @@ RSpec.describe "/verify-account" do
 
     before(:each) { signup }
 
-    it "verifies the account and removes the verification key" do
-      post "/verify-account", params: {key: token_from_last_email}, as: :json
+    def verify(**params) = post("/verify-account", params: {key: token_from_last_email, **params}, as: :json)
+
+    it "verifies the account, sets the password, and logs the pilot in" do
+      verify(password:)
 
       expect(response).to have_http_status(:success)
       expect(pilot.reload.status_id).to eq(2)
       expect(verification_keys.count).to eq(0)
-    end
-
-    it "rejects an invalid key" do
-      post "/verify-account", params: {key: "bogus"}, as: :json
-      expect(response).to have_http_status(:unauthorized)
-      expect(pilot.reload.status_id).to eq(1)
-    end
-
-    it "allows login after verification with a JWT" do
-      post "/verify-account", params: {key: token_from_last_email}, as: :json
-      expect(response).to have_http_status(:success)
+      expect(response.headers["Authorization"]).to be_present
+      body = response.parsed_body
+      expect(body["refresh_token"]).to be_present
+      expect(body).to include("name" => "Verify Me", "email" => email)
 
       post "/login", params: {login: email, password:}, as: :json
       expect(response).to have_http_status(:success)
-      body = response.parsed_body
-      expect(body["access_token"]).to be_present
-      expect(body["refresh_token"]).to be_present
-      expect(response.headers["Authorization"]).to be_present
+    end
+
+    it "replaces a password hash set before verification" do
+      pilot.update!(password: "attacker-chosen")
+      verify(password:)
+
+      expect(response).to have_http_status(:success)
+      post "/login", params: {login: email, password: "attacker-chosen"}, as: :json
+      expect(response).to have_http_status(:unauthorized)
+      post "/login", params: {login: email, password:}, as: :json
+      expect(response).to have_http_status(:success)
+    end
+
+    it "rejects a password that is too short without verifying" do
+      verify(password: "abc")
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(pilot.reload.status_id).to eq(1)
+    end
+
+    it "rejects an invalid key" do
+      post "/verify-account", params: {key: "bogus", password:}, as: :json
+      expect(response).to have_http_status(:unauthorized)
+      expect(pilot.reload.status_id).to eq(1)
     end
   end
 end

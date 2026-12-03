@@ -35,6 +35,9 @@ class RodauthApp < Rodauth::Rails::App
     logout_route "logout"
     create_account_route "signup"
     verify_account_route "verify-account"
+    # Unverified accounts get a fresh link through the password-reset request,
+    # which is captcha-gated and never reveals whether an account exists.
+    verify_account_resend_route nil
     reset_password_request_route "password-resets"
     reset_password_route "reset-password"
     # jwt_refresh_route uses default "jwt-refresh"
@@ -231,8 +234,6 @@ class RodauthApp < Rodauth::Rails::App
 
     # :verify_account suppresses autologin until the account is verified.
     create_account_autologin? false
-    # Password is captured at signup, not at verification time.
-    verify_account_set_password? false
 
     # Rodauth rotates the verification key on every clear_tokens event so that
     # an account still awaiting verification keeps a usable key after a
@@ -250,7 +251,7 @@ class RodauthApp < Rodauth::Rails::App
     # ── Response customization ────────────────────────────────────────────
     # Add pilot profile data to the login response.
 
-    after_login do
+    add_pilot_profile = -> do
       pilot = Pilot.find(account_id)
       json_response["name"] = pilot.name
       json_response["email"] = pilot.email
@@ -258,6 +259,13 @@ class RodauthApp < Rodauth::Rails::App
         {"id" => k.webauthn_id, "label" => k.label, "last_used_at" => k.last_use}
       end
     end
+
+    after_login { instance_exec(&add_pilot_profile) }
+
+    # Verifying an account sets the verifier's chosen password (replacing any
+    # hash the unverified row already held) and logs them in, so the response
+    # matches a login's.
+    after_verify_account { instance_exec(&add_pilot_profile) }
 
     # Apply an optional label to a newly registered passkey.
     after_webauthn_setup do
@@ -275,16 +283,28 @@ class RodauthApp < Rodauth::Rails::App
       jwt_refresh_token_account_ds(account_id).delete
     end
 
+    send_reset_password_link = -> do
+      next if reset_password_email_recently_sent?
+
+      generate_reset_password_key_value
+      transaction do
+        create_reset_password_key
+        send_reset_password_email
+      end
+    end
+
     # Prevent email enumeration on password reset requests.
-    # Always return 204 regardless of whether the email exists.
+    # Always return 204 regardless of whether the email exists. An account
+    # still awaiting verification is sent its verification link instead, where
+    # the inbox owner chooses the password.
     before_reset_password_request_route do
       if request.post?
         instance_exec(&require_turnstile)
-        if (login = param_or_nil(login_param)) && account_from_login(login) && open_account? && !reset_password_email_recently_sent?
-          generate_reset_password_key_value
-          transaction do
-            create_reset_password_key
-            send_reset_password_email
+        if (login = param_or_nil(login_param)) && account_from_login(login)
+          if open_account?
+            instance_exec(&send_reset_password_link)
+          elsif allow_resending_verify_account_email? && !verify_account_email_recently_sent?
+            verify_account_email_resend
           end
         end
         response.status = 204

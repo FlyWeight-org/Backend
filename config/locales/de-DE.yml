@@ -29,10 +29,10 @@ de-DE:
     verify_account:
       subject: Bestätige dein FlyWeight-Konto
       heading: Bestätige dein FlyWeight-Konto
-      intro: "Willkommen bei FlyWeight! Klicke auf den Button unten, um dein Konto zu bestätigen:"
+      intro: "Willkommen bei FlyWeight! Klicke auf den Button unten, um deine E-Mail-Adresse zu bestätigen und ein Passwort zu wählen:"
       button: Konto bestätigen
       ignore: Wenn du dich nicht registriert hast, ignoriere diese E-Mail.
-      text_intro: "Bestätige dein FlyWeight-Konto, indem du diese Adresse besuchst:"
+      text_intro: "Bestätige deine E-Mail-Adresse und wähle ein Passwort für dein FlyWeight-Konto, indem du diese Adresse besuchst:"
     reset_password:
       subject: Setze dein FlyWeight-Passwort zurück
       heading: Setze dein FlyWeight-Passwort zurück

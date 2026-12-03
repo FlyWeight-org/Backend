@@ -20,6 +20,16 @@ RSpec.describe "/password-resets" do
            as:     :json
       expect(response).to have_http_status(:no_content)
     end
+
+    it "sends an unverified pilot its verification link instead" do
+      post "/signup", params: {login: "unverified@example.com", name: "Unverified"}, as: :json
+      ActiveRecord::Base.connection.execute("UPDATE account_verification_keys SET email_last_sent = NOW() - INTERVAL '1 hour'")
+
+      expect { post "/password-resets", params: {login: "unverified@example.com"}, as: :json }.
+          to change(ActionMailer::Base.deliveries, :count).by(1)
+      expect(response).to have_http_status(:no_content)
+      expect(ActionMailer::Base.deliveries.last.text_part.body.decoded).to include("/verify-account?key=")
+    end
   end
 
   describe "POST /reset-password" do

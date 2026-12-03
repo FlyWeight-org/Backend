@@ -13,7 +13,7 @@ RSpec.describe "Rack::Attack throttling" do
   it "throttles POST /signup after 3 requests per hour from the same IP" do
     4.times do |i|
       post "/signup",
-           params:  {login: "rate#{i}@example.com", password: "securepass", name: "Rate #{i}"},
+           params:  {login: "rate#{i}@example.com", name: "Rate #{i}"},
            headers: {"REMOTE_ADDR" => "1.2.3.4"},
            as:      :json
     end
@@ -21,6 +21,14 @@ RSpec.describe "Rack::Attack throttling" do
     expect(response).to have_http_status(:too_many_requests)
     expect(response.headers["Retry-After"]).to be_present
     expect(response.parsed_body).to eq("error" => "Too many requests")
+  end
+
+  it "throttles POST /verify-account after 10 requests per hour from the same IP" do
+    11.times do
+      post "/verify-account", params: {key: "bogus", password: "securepass"}, headers: {"REMOTE_ADDR" => "1.2.3.4"}, as: :json
+    end
+
+    expect(response).to have_http_status(:too_many_requests)
   end
 
   it "keys OAuth token and MCP requests by credential, falling back to IP" do

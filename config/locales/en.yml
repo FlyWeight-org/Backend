@@ -29,10 +29,10 @@ en:
     verify_account:
       subject: Verify your FlyWeight account
       heading: Verify your FlyWeight account
-      intro: "Welcome to FlyWeight! Click the button below to verify your account:"
+      intro: "Welcome to FlyWeight! Click the button below to confirm your email address and choose a password:"
       button: Verify your account
       ignore: If you didn’t sign up, ignore this email.
-      text_intro: "Verify your FlyWeight account by visiting:"
+      text_intro: "Confirm your email address and choose a password for your FlyWeight account by visiting:"
     reset_password:
       subject: Reset your FlyWeight password
       heading: Reset your FlyWeight password

@@ -9,7 +9,7 @@ RSpec.describe "Account" do
   describe "POST /signup" do
     it "creates an unverified pilot without returning tokens" do
       post "/signup",
-           params: {login: "new@example.com", password: "securepass", name: "New Pilot"},
+           params: {login: "new@example.com", name: "New Pilot"},
            as:     :json
       expect(response).to have_http_status(:success)
       pilot = Pilot.find_by!(email: "new@example.com")
@@ -22,7 +22,7 @@ RSpec.describe "Account" do
 
     it "handles validation errors" do
       post "/signup",
-           params: {login: "invalid", password: "securepass", name: "Test"},
+           params: {login: "invalid", name: "Test"},
            as:     :json
       expect(response).to have_http_status(:unprocessable_content)
       body = response.parsed_body
