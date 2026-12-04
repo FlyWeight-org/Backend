@@ -29,6 +29,8 @@ class Pilot < ApplicationRecord
 
   enum :weight_unit, {lb: "lb", kg: "kg"}, default: "lb", validate: true
 
+  normalizes :email, with: ->(email) { email.strip.downcase }
+
   validates :locale, inclusion: {in: SUPPORTED_LOCALES}, allow_nil: true
 
   has_many :flights, dependent: :delete_all
@@ -42,7 +44,7 @@ class Pilot < ApplicationRecord
             length:   {maximum: 200}
   validates :email,
             presence:   true,
-            uniqueness: {case_sensitive: false},
+            uniqueness: true,
             format:     {with: /\A[^@\s]+@[^@\s]+\z/}
 
   # @private

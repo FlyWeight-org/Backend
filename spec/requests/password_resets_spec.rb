@@ -6,9 +6,9 @@ RSpec.describe "/password-resets" do
   let(:pilot) { create :pilot }
 
   describe "POST /password-resets" do
-    it "sends a password-reset email" do
+    it "sends a password-reset email to an address given in any case" do
       post "/password-resets",
-           params: {login: pilot.email},
+           params: {login: pilot.email.upcase},
            as:     :json
       expect(response).to have_http_status(:no_content)
       expect(ActionMailer::Base.deliveries.last).to be_present

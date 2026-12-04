@@ -22,6 +22,11 @@ RSpec.describe "sessions" do
       expect(response.headers["Authorization"]).to be_present
     end
 
+    it "matches the email in any case" do
+      post "/login", params: {login: email.upcase, password:}, as: :json
+      expect(response).to have_http_status(:success)
+    end
+
     it "returns an error if the email does not exist" do
       post "/login",
            params: {login: "wrong@example.com", password:},

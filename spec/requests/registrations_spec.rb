@@ -20,6 +20,16 @@ RSpec.describe "Account" do
       expect(body["refresh_token"]).to be_blank
     end
 
+    it "stores the email in lowercase and refuses it in another case" do
+      post "/signup", params: {login: "New@Example.com", name: "New Pilot"}, as: :json
+      expect(Pilot.pluck(:email)).to include("new@example.com")
+
+      expect do
+        post "/signup", params: {login: "NEW@example.com", name: "Other"}, as: :json
+      end.not_to(change(Pilot, :count))
+      expect(response).to have_http_status(:forbidden)
+    end
+
     it "handles validation errors" do
       post "/signup",
            params: {login: "invalid", name: "Test"},
@@ -115,6 +125,16 @@ RSpec.describe "Account" do
       mail = ActionMailer::Base.deliveries.last
       expect(mail.to).to eq(["new@example.com"])
       expect(mail.text_part.body.decoded).to include("/verify-login-change?key=")
+    end
+
+    it "confirms a mixed-case address as lowercase" do
+      post "/change-login", params: {login: "New@Example.com", password:}, as: :json
+      key = ActionMailer::Base.deliveries.last.text_part.body.decoded.match(/key=([^\s"<]+)/)[1]
+      @_auth_headers = nil
+
+      post "/verify-login-change", params: {key:}, as: :json
+
+      expect(pilot.reload.email).to eq("new@example.com")
     end
 
     it "rejects a wrong password as an invalid field" do

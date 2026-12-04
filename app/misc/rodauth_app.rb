@@ -29,6 +29,9 @@ class RodauthApp < Rodauth::Rails::App
     account_closed_status_value 3
     login_column :email
 
+    # Emails are stored lowercase, which the unique index on lower(email) relies on.
+    normalize_login { |login| super(login).downcase }
+
     # ── Routes ────────────────────────────────────────────────────────────
 
     login_route "login"
@@ -121,33 +124,6 @@ class RodauthApp < Rodauth::Rails::App
     # the logged-in change-login route is reported as an invalid field.
     invalid_password_error_status do
       (current_route == :change_login) ? invalid_field_error_status : super()
-    end
-
-    # Pilot emails are unique regardless of case, which the database index
-    # alone doesn't enforce. The check runs both when a change is requested and
-    # when its link is confirmed, since another pilot may sign up in between.
-    login_taken_by_another_account = ->(login) do
-      account_table_ds.exclude(account_id_column => account_id).
-          where(Sequel.function(:lower, login_column) => login.downcase).
-          any?
-    end
-
-    change_login do |login|
-      if instance_exec(login, &login_taken_by_another_account)
-        set_login_requirement_error_message(:already_an_account_with_this_login, already_an_account_with_this_login_message)
-        false
-      else
-        super(login)
-      end
-    end
-
-    verify_login_change do
-      if instance_exec(verify_login_change_new_login, &login_taken_by_another_account)
-        remove_verify_login_change_key
-        false
-      else
-        super()
-      end
     end
 
     # ── JSON API mode ─────────────────────────────────────────────────────
@@ -334,7 +310,7 @@ class RodauthApp < Rodauth::Rails::App
     before_reset_password_request_route do
       if request.post?
         instance_exec(&require_turnstile)
-        if (login = param_or_nil(login_param)) && account_from_login(login)
+        if param_or_nil(login_param) && account_from_login(login_param_value)
           if open_account?
             instance_exec(&send_reset_password_link)
           elsif allow_resending_verify_account_email? && !verify_account_email_recently_sent?
