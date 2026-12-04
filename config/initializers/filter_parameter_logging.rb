@@ -9,3 +9,4 @@ Rails.application.config.filter_parameters += %i[
     code code_verifier code_challenge state arguments params
     passw name weight vaccination email secret token jwt _key crypt salt certificate otp ssn cvv cvc
 ]
+Rails.application.config.filter_parameters << /\Akey\z/
