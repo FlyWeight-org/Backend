@@ -12,7 +12,7 @@ RSpec.describe "Passkeys" do
     def bearer(jwt) = {"Authorization" => "Bearer #{jwt}"}
 
     def jwt_payload(jwt)
-      JWT.decode(jwt, Rails.application.credentials.jwt_secret, true, algorithm: "HS256").first
+      JWT.decode(jwt, Rails.configuration.x.jwt_secret, true, algorithm: "HS256").first
     end
 
     # Requests a ceremony's options, returning them with the JWT that binds

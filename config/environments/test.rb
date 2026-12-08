@@ -7,6 +7,8 @@
 
 Rails.application.configure do
   config.x.mcp_enabled = true
+  # A fixed secret, so the suite runs without the master key.
+  config.x.jwt_secret = "test-jwt-secret"
   # Settings specified here will take precedence over those in config/application.rb.
 
   # While tests run files are not watched, reloading is not necessary.

@@ -36,7 +36,7 @@ module ApplicationCable
     def find_verified_pilot = Pilot.find(jwt["account_id"])
 
     def decode_jwt(token)
-      secret = Rails.application.credentials.jwt_secret
+      secret = Rails.configuration.x.jwt_secret
       JWT.decode(token, secret, true, algorithm: "HS256").first
     end
   end

@@ -15,7 +15,7 @@ RSpec.describe ApplicationCable::Connection, type: :channel do
   end
 
   it "rejects a JWT that names a pilot but no logged-in account" do
-    token = JWT.encode({"e" => pilot.email, "exp" => 1.hour.from_now.to_i}, Rails.application.credentials.jwt_secret, "HS256")
+    token = JWT.encode({"e" => pilot.email, "exp" => 1.hour.from_now.to_i}, Rails.configuration.x.jwt_secret, "HS256")
     expect { connect params: {jwt: token} }.to have_rejected_connection
   end
 

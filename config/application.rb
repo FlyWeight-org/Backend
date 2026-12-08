@@ -40,6 +40,9 @@ module Flyweight
 
     config.time_zone                      = "UTC"
     config.active_record.default_timezone = :utc
+
+    # Signs the JWTs Rodauth issues and Action Cable verifies.
+    config.x.jwt_secret = credentials.jwt_secret
     # config.eager_load_paths << Rails.root.join("extras")
 
     # ── Internationalization ──────────────────────────────────────────────
