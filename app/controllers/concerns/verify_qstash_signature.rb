@@ -23,14 +23,8 @@ module VerifyQstashSignature
     signature = request.headers[SIGNATURE_HEADER]
     return head(:unauthorized) if signature.blank?
 
-    body        = request.raw_post
-    current_key = ENV.fetch("QSTASH_CURRENT_SIGNING_KEY")
-    next_key    = ENV.fetch("QSTASH_NEXT_SIGNING_KEY")
-
-    return if valid_qstash_jwt?(signature, body, current_key)
-    return if valid_qstash_jwt?(signature, body, next_key)
-
-    head :unauthorized
+    signing_keys = ENV.fetch_values("QSTASH_CURRENT_SIGNING_KEY", "QSTASH_NEXT_SIGNING_KEY")
+    head :unauthorized if signing_keys.none? { valid_qstash_jwt?(signature, request.raw_post, it) }
   end
 
   def valid_qstash_jwt?(token, body, secret)
