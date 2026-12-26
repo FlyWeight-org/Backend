@@ -1,6 +1,6 @@
 # syntax = docker/dockerfile:1
 
-FROM ruby:4.0-slim AS base
+FROM ruby:4.1-slim AS base
 
 LABEL fly_launch_runtime="rails"
 
